@@ -1,0 +1,188 @@
+-------------------------------------------------------------------------------------------------------------
+Level 1: Kubernetes fundamentals
+---------------------------------------------------------------------------------------------------------------
+| Assignment 1 – Deploy a web application
+----------------------------------------------------------------------------------------------------------------
+kubectl create ns dev
+
+kubectl create deployment my-assignment-deployment-1 --image=nginx -n dev
+
+kubectl scale deployment my-assignment-deployment-1 --replicas=3 -n dev
+
+kubectl expose deployment my-assignment-deployment-1 -n dev --type=NodePort --port=80 --target-port=80
+
+minikube service my-assignment-deployment-1 -n dev  --url
+
+kubectl rollout restart deployment my-assignment-deployment-1 -n dev
+
+-------------------------------------------------------------------------------------------------------------
+| Assignment 2 – ConfigMaps and Secrets
+--------------------------------------------------------------------------------------------------------------
+kubectl create deployment my-assignment-deployment-2 --image=nginx -n dev
+
+kubectl create configmap my-assignment-config-2 --from-literal=APP_NAME="Kubernetes Demo" --from-literal=APP_ENV=Development --from-literal=APP_VERSION=1.0 --from-literal=LOG_LEVEL=INFO -n dev
+
+kubectl create secret generic my-db-secret --from-literal=DDB_USERNAME=admin --from-literal=DDB_PASSWORD=password123 -n dev
+
+kubectl set env deployment/my-assignment-deployment-2   --from=configmap/my-assignment-config-2   --from=secret/my-db-secret   -n dev
+
+kubectl patch deployment my-assignment-deployment-2 -n dev --type=strategic -p '
+{
+"spec": {
+"template": {
+  "spec": {
+  "volumes": [
+      {
+      "name": "app-config-volume",
+      "configMap": {
+          "name": "my-assignment-config-2"
+      }
+      }
+  ],
+  "containers": [
+      {
+      "name": "nginx",
+      "volumeMounts": [
+          {
+          "name": "app-config-volume",
+          "mountPath": "/usr/share/nginx/html",
+          "readOnly": true
+          }
+      ]
+      }
+  ]
+  }
+}
+}
+}'
+
+kubectl describe configmap my-assignment-config-2 -n dev
+
+kubectl create configmap my-assignment-config-2 \
+--from-literal=index.html='<html><body><h1>Welcome to Kubernetes</h1><p>Version 2.0 - ConfigMap Updated</p></body></html>' \
+--dry-run=client -o yaml | kubectl apply -n dev -f -
+
+kubectl get configmap my-assignment-config-2 -n dev -o yaml
+
+kubectl exec -it <pod-name> -n dev -- cat /usr/share/nginx/html/index.html
+
+---------------------------------------------------------------------------------------------------------
+| Assignment 3 – Persistent Storage
+--------------------------------------------------------------------------------------------------------------
+
+kubectl create secret generic postgres-secret --from-literal=POSTGRES_USER=admin --from-literal=POSTGRES_PASSWORD=admin123 -n dev
+
+kubectl set env deployments/postgres-deployment POSTGRES_DB=mydb PGDATA=/var/lib/postgresql/data/pgdata --from=secret/postgres-secret
+-n dev
+
+kubectl patch deployment postgres-deployment -n dev --type=strategic -p '
+{
+"spec": {
+  "template": {
+    "spec": {
+      "volumes": [
+        {
+          "name": "postgres-storage",
+          "persistentVolumeClaim": {
+            "claimName": "postgres-pvc"
+          }
+        }
+      ],
+      "containers": [
+        {
+          "name": "postgres",
+          "volumeMounts": [
+            {
+              "name": "postgres-storage",
+              "mountPath": "/var/lib/postgresql/data"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
+}'
+
+kubectl exec -it deployment/postgres-deployment -n dev -- psql -U admin -d mydb
+
+kubectl delete pod postgres-deployment-6fbc9f4559-7ccx2 -n dev
+
+CREATE TABLE employees (
+  id SERIAL PRIMARY KEY,
+  name VARCHAR(100),
+  department VARCHAR(100)
+);
+
+INSERT INTO employees (name, department)
+VALUES
+('John', 'DevOps'),
+('David', 'Platform Engineering'),
+('Smith', 'Cloud Engineering');
+
+SELECT * FROM employees;
+
+-------------------------------------------------------------------------------------------------------------
+Level 2: Intermediate Kubernetes
+---------------------------------------------------------------------------------------------------------------
+| Assignment 4 – Deploy a Three-Tier Application
+----------------------------------------------------------------------------------------------------------------
+
+python -m venv venv
+source venv/Scripts/activate
+source venv/bin/activate
+
+python3 -m uvicorn app.main:app --reload
+
+ython -c "from dotenv import load_dotenv; import os; print(load_dotenv('.env')); print(os.getenv('DATABASE_URL'))"
+
+-------------------------------------
+postgres db
+-------------------------------
+docker run -d   --name postgres-db  -e POSTGRES_USER=admin  -e POSTGRES_PASSWORD=password123  -e POSTGRES_DB=three_tier_db   -p 5432:5432  -v postgres-data:/var/lib/postgresql/data  postgres:16
+docker logs postgres-db
+docker exec -it postgres-db psql -U admin -d three_tier_db
+docker network create three-tier-network
+docker network connect three-tier-network postgres-db
+
+docker tag postgres:16 mallahari321/postgres:16
+docker push mallahari321/postgres:16
+
+-------------------------------------
+backend
+-------------------------------
+docker rm -f fastapi-container
+docker rmi fastapi-python-app:latest
+docker build -t fastapi-python-app .
+docker run -d  --name fastapi-container --network three-tier-network  --env-file .env.docker  -p 8000:8000  fastapi-python-app
+docker logs fastapi-container
+docker tag fastapi-python-app:latest mallahari321/fastapi-python-app:latest
+docker push mallahari321/fastapi-python-app:latest
+
+-------------------------------------
+frontend
+-------------------------------
+docker rm -f react-frontend
+docker rmi -f react-frontend:v1
+docker build   --build-arg VITE_API_URL=http://127.0.0.1:8000  -t react-frontend:v1 .
+docker run -d  --name react-frontend -p 3000:80   react-frontend:v1
+docker logs react-frontend
+docker tag react-frontend:v1 mallahari321/react-frontend:v1
+docker push mallahari321/react-frontend:v1
+
+kubectl port-forward   --address 0.0.0.0  -n ingress-nginx svc/ingress-nginx-controller 8080:80 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

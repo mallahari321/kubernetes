@@ -1,0 +1,82 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    deployment.kubernetes.io/revision: "3"
+  creationTimestamp: "2026-11-27T15:24:05Z"
+  generation: 3
+  labels:
+    app: my-assignment-deployment-2
+  name: my-assignment-deployment-2
+  namespace: dev
+  resourceVersion: "26985"
+  uid: 30edcc1b-c056-4619-9f17-8c6e0e1a1b58
+spec:
+  progressDeadlineSeconds: 600
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app: my-assignment-deployment-2
+  strategy:
+    rollingUpdate:
+      maxSurge: 25%
+      maxUnavailable: 25%
+    type: RollingUpdate
+  template:
+    metadata:
+      labels:
+        app: my-assignment-deployment-2
+    spec:
+      containers:
+      - env:
+        - name: DDB_USERNAME
+          valueFrom:
+            secretKeyRef:
+              key: DDB_USERNAME
+              name: my-db-secret
+        - name: DDB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              key: DDB_PASSWORD
+              name: my-db-secret
+        image: nginx
+        imagePullPolicy: Always
+        name: nginx
+        resources: {}
+        terminationMessagePath: /dev/termination-log
+        terminationMessagePolicy: File
+        volumeMounts:
+        - mountPath: /usr/share/nginx/html
+          name: app-config-volume
+          readOnly: true
+      dnsPolicy: ClusterFirst
+      restartPolicy: Always
+      schedulerName: default-scheduler
+      securityContext: {}
+      terminationGracePeriodSeconds: 30
+      volumes:
+      - configMap:
+          defaultMode: 420
+          name: my-assignment-config-2
+        name: app-config-volume
+status:
+  availableReplicas: 1
+  conditions:
+  - lastTransitionTime: "2026-11-27T15:24:08Z"
+    lastUpdateTime: "2026-11-27T15:24:08Z"
+    message: Deployment has minimum availability.
+    reason: MinimumReplicasAvailable
+    status: "True"
+    type: Available
+  - lastTransitionTime: "2026-11-27T15:24:05Z"
+    lastUpdateTime: "2026-11-27T15:32:09Z"
+    message: ReplicaSet "my-assignment-deployment-2-77c97b6f6c" has successfully progressed.
+    reason: NewReplicaSetAvailable
+    status: "True"
+    type: Progressing
+  observedGeneration: 3
+  readyReplicas: 1
+  replicas: 1
+  terminatingReplicas: 0
+  updatedReplicas: 1
