@@ -164,7 +164,7 @@ frontend
 -------------------------------
 docker rm -f react-frontend
 docker rmi -f react-frontend:v1
-docker build   --build-arg VITE_API_URL=http://127.0.0.1:8000  -t react-frontend:v1 .
+docker build    -t react-frontend:v1 .
 docker run -d  --name react-frontend -p 3000:80   react-frontend:v1
 docker logs react-frontend
 docker tag react-frontend:v1 mallahari321/react-frontend:v1
