@@ -148,6 +148,8 @@ docker network connect three-tier-network postgres-db
 docker tag postgres:16 mallahari321/postgres:16
 docker push mallahari321/postgres:16
 
+kubectl exec -it postgres-deployment-544c555bb9-hnzkx -n three-tier-app -- psql -U admin -d three_tier_db
+
 -------------------------------------
 backend
 -------------------------------

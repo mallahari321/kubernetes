@@ -13,17 +13,26 @@ app = FastAPI(
     version="1.0.0",
 )
 
+# app.add_middleware(
+#     CORSMiddleware,
+#     allow_origins=[
+#         "http://localhost:8000",
+#         "http://127.0.0.1:8000",
+#         "http://localhost:3000",
+#         "http://127.0.0.1:3000",
+#         "http://localhost:5173",
+#         "http://127.0.0.1:5173",
+#         "http://react-typescript-app:3000"
+#     ],
+#     allow_credentials=True,
+#     allow_methods=["*"],
+#     allow_headers=["*"],
+# )
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:8000",
-        "http://127.0.0.1:8000",
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-        "http://localhost:5173",
-        "http://127.0.0.1:5173"
-    ],
-    allow_credentials=True,
+    allow_origins=["*"],
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -89,3 +98,64 @@ def get_user(user_id: int, db: Session = Depends(get_db)):
             detail="User not found",
         )
     return user
+
+
+@app.delete(
+    "/users/{user_id}",
+    response_model=schemas.UserResponse,
+    tags=["Users"]
+)
+def delete_user(
+    user_id: int,
+    db: Session = Depends(get_db)
+):
+    user = db.query(models.User).filter(
+        models.User.id == user_id
+    ).first()
+
+    # Check whether user exists
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found",
+        )
+
+    # Delete user
+    db.delete(user)
+    db.commit()
+
+    return user
+
+@app.put(
+    "/users/{user_id}",
+    response_model=schemas.UserResponse,
+    tags=["Users"]
+)
+def update_user(
+    user_id: int,
+    user_update: schemas.UserUpdate,
+    db: Session = Depends(get_db)
+):
+    user = db.query(models.User).filter(
+        models.User.id == user_id
+    ).first()
+
+    # Check whether user exists
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found"
+        )
+
+    # Get only the fields provided in request
+    update_data = user_update.model_dump(exclude_unset=True)
+
+    # Update user fields
+    for key, value in update_data.items():
+        setattr(user, key, value)
+
+    db.commit()
+    db.refresh(user)
+
+    return user
+
