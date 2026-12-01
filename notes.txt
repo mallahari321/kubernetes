@@ -175,6 +175,69 @@ docker push mallahari321/react-frontend:v1
 kubectl port-forward   --address 0.0.0.0  -n ingress-nginx svc/ingress-nginx-controller 8080:80 
 
 
+---------------------------------------------------------------------------------------------------------------
+| Assignment 5 – Ingress and Networking
+----------------------------------------------------------------------------------------------------------------
+
+kubectl get pods -n ingress-nginx
+kubectl get svc -n ingress-nginx
+kubectl get ingressclass
+kubectl get deployments -n ingress-nginx
+
+kubectl create ns app-one
+kubectl create ns app-two
+
+kubectl run curl-test  --image=curlimages/curl:latest   --restart=Never   -it --rm --namespace=app-one   -- curl http://nginx-service
+
+kubectl run curl-test --image=curlimages/curl:latest --restart=Never -it --rm --namespace=app-two -- curl http://apache-service
+
+kubectl run curl-test --image=curlimages/curl:latest  --restart=Never -it --rm -n app-one -- curl http://apache-service.app-two.svc.cluster.local
+
+kubectl run curl-test --image=curlimages/curl:latest --restart=Never -it --rm -n app-two -- curl http://nginx-service.app-one.svc.cluster.local
+
+kubectl run curl-test --image=curlimages/curl:latest --restart=Never -it --rm -n app-one -- sh
+
+for i in $(seq 1 10); do
+  curl -s http://nginx-service | head -n 2
+done
+
+openssl req -x509 -nodes -days 365 -newkey rsa:2048  -keyout tls.key -out tls.crt  -config openssl-san.cnf
+openssl x509 -in tls.crt -text -noout
+openssl x509 -in tls.crt -noout -ext subjectAltName
+openssl rsa -in tls.key -text -noout
+openssl x509 -in tls.crt -noout -dates
+kubectl create secret tls myapp-tls  --cert=tls.crt    --key=tls.key -n app-one
+kubectl create secret tls myapp-tls --cert=tls.crt --key=tls.key -n app-two
+openssl s_client -connect nginx.myapp:443 -servername nginx.myapp
+openssl s_client -connect 172.24.99.170:31542  -servername nginx.myapp
+openssl s_client -connect apache.myapp:443 -servername apache.myapp
+openssl s_client -connect 172.24.99.170:31542  -servername apache.myapp
+
+curl -vk  --resolve nginx.myapp:31542:192.168.49.2   https://nginx.myapp:31542/
+curl -vk  --resolve apache.myapp:31542:192.168.49.2   https://apache.myapp:31542/
+
+sudo socat TCP-LISTEN:80,bind=0.0.0.0,reuseaddr,fork TCP:192.168.49.2:32522
+sudo socat TCP-LISTEN:443,bind=0.0.0.0,reuseaddr,fork TCP:192.168.49.2:31542
+
+
+kubectl run test-client -n app-one  --image=curlimages/curl:latest --restart=Never --command -- sleep 3600
+kubectl exec -it test-client -n app-one curl http://nginx-service.app-one.svc.cluster.local
+
+
+
+kubectl get pods -n app-one  -o jsonpath='{.items[0].status.podIP}'
+
+kubectl get pods -n app-two  -o jsonpath='{.items[0].status.podIP}'
+
+kubectl run test-client  --image=curlimages/curl -n app-one --restart=Never --command -- sleep 3600
+
+kubectl exec -it test-client -n apache -- \
+curl http://nginx-service.nginx.svc.cluster.local
+
+
+
+
+
 
 
 
