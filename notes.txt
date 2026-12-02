@@ -257,6 +257,55 @@ kubectl get pods -n app-one --watch
 kubectl get hpa -n app-one --watch
 kubectl describe hpa nginx-hpa -n app-one
 
+---------------------------------------------------------------------------------------------------------------
+| Assignment 7 – Kubernetes Security and RBAC
+----------------------------------------------------------------------------------------------------------------
+
+minikube start --cni=calico
+kubectl create namespace app1
+kubectl create namespace app2
+kubectl create namespace security-lab
+
+kubectl create deployment nginx --image=nginx:latest --replicas=2 -n app1
+kubectl expose deployment nginx --port=80  --target-port=80 --name=nginx-service -n app1
+
+kubectl create deployment apache --image=httpd:latest --replicas=2 -n app2
+kubectl expose deployment apache --port=80 --target-port=80  --name=apache-service -n app2
+
+kubectl create serviceaccount pod-viewer  -n security-lab
+kubectl get serviceaccounts -n security-lab
+
+kubectl describe rolebinding pod-viewer-binding -n security-lab
+
+kubectl auth can-i get pods --as=system:serviceaccount:security-lab:pod-viewer -n security-lab
+kubectl auth can-i list pods --as=system:serviceaccount:security-lab:pod-viewer  -n security-lab
+kubectl auth can-i watch pods   --as=system:serviceaccount:security-lab:pod-viewer -n security-lab
+
+kubectl auth can-i delete pods --as=system:serviceaccount:security-lab:pod-viewer -n security-lab
+kubectl auth can-i create pods --as=system:serviceaccount:security-lab:pod-viewer -n security-lab
+kubectl auth can-i update pods --as=system:serviceaccount:security-lab:pod-viewer -n security-lab
+
+
+kubectl auth can-i list pods --as=system:serviceaccount:security-lab:pod-viewer -n app1
+
+kubectl label pods-n app1 -l app=nginx tier=frontend
+kubectl label pods -n app2  -l app=apache tier=backend
+kubectl get pods -n app1 --show-labels
+kubectl get pods -n app2 --show-labels
+ kubectl get networkpolicy -n app2
+kubectl describe networkpolicy allow-nginx-to-apache  -n app2
+
+kubectl run nginx-client --image=curlimages/curl --restart=Never -n app1 --command -- sleep 3600
+kubectl run apache-client --image=curlimages/curl --restart=Never  -n app2 --command -- sleep 3600
+kubectl exec -n app1 nginx-client -- curl -m 5 http://apache-service.app-two.svc.cluster.local
+kubectl label pod nginx-client   tier=frontend -n app1
+kubectl exec -n app2 apache-client --  curl -m 5 http://apache-service.app-two.svc.cluster.local
+kubectl run security-client --image=curlimages/curl --restart=Never  -n security-lab --command -- sleep 3600
+kubectl exec -n security-lab security-client --  curl -m 5 http://apache-service.app-two.svc.cluster.local
+kubectl get networkpolicy -A
+
+
+
 
 
 
