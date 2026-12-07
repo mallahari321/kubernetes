@@ -426,6 +426,67 @@ kubectl port-forward -n monitoring  svc/prometheus-server 9090:80
 minikube addons enable metrics-server
 kubectl get pods -n kube-system | grep metrics-server
 
+---------------------------------------------------------------------------------------------------------------
+| Assignment 12
+----------------------------------------------------------------------------------------------------------------
+
+---------------------------------------------------------------------------------------------------------------
+| Assignment 13 – StatefulSet and Database Management
+----------------------------------------------------------------------------------------------------------------
+kubectl rollout status statefulset/postgres -n postgres-lab
+kubectl get pods -n postgres-lab -o wide
+kubectl describe statefulset postgres -n postgres-lab
+kubectl describe pvc postgres-data-postgres-0 -n postgres-lab
+kubectl get pv
+kubectl run dns-test --image=busybox:1.36  --restart=Never -n postgres-lab -- nslookup postgres-headless
+
+kubectl run dns-test-pod --image=busybox:1.36 --restart=Never -n postgres-lab -- nslookup postgres-0.postgres-headless.postgres-lab.svc.cluster.local
+
+kubectl delete pod dns-test dns-test-pod -n postgres-lab
+kubectl exec -it postgres-0 -n postgres-lab -- bash
+psql -U appuser -d appdb
+
+CREATE TABLE employees (
+    id SERIAL PRIMARY KEY,
+    name VARCHAR(100),
+    department VARCHAR(100)
+);
+
+INSERT INTO employees (name, department)
+VALUES
+('John', 'DevOps'),
+('David', 'Platform Engineering'),
+('Smith', 'Cloud Engineering');
+
+SELECT * FROM employees;
+
+kubectl exec -it postgres-0 -n postgres-lab -- psql -U appuser -d appdb -c "SELECT * FROM employees;"
+
+kubectl exec -n postgres-lab postgres-0 --  pg_dump -U appuser -d appdb > backups/appdb-backup.sql
+ls -lh backups/
+head -20 backups/appdb-backup.sql
+
+kubectl exec -n postgres-lab postgres-0 -- pg_dump -U appuser -d appdb -Fc  > backups/appdb-backup.dump
+
+kubectl exec -i postgres-0 -n postgres-lab -- psql -U appuser -d restoredb < backups/appdb-backup.sql
+
+kubectl exec -it postgres-0 -n postgres-lab --  psql -U appuser -d restoredb -c "SELECT * FROM employees;"
+
+kubectl exec -it postgres-0 -n postgres-lab --  pg_restore -U appuser -d restoredb < backups/appdb-backup.dump
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

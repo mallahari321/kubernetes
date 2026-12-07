@@ -1,0 +1,10 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: fastapi-ha-pdb
+  namespace: ha-assignment
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: fastapi-ha
