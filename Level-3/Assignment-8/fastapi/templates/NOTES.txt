@@ -1,0 +1,13 @@
+FastAPI has been deployed successfully!
+
+Environment: {{ .Values.environment }}
+
+Release: {{ .Release.Name }}
+
+Service: {{ include "fastapi.fullname" . }}
+
+Port: {{ .Values.service.port }}
+
+To access the application:
+
+kubectl port-forward service/{{ include "fastapi.fullname" . }} 8000:8000

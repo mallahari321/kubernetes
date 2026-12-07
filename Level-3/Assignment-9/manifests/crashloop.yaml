@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: crashloop-pod
+  namespace: troubleshooting-lab
+spec:
+  containers:
+    - name: app
+      image: busybox:1.36
+      # command: ["/bin/sh","-c","sleep 3600"]
+      command: ["sh", "-c", "while true; do echo Application running; sleep 30; done"]

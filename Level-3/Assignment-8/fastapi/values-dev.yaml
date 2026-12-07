@@ -1,0 +1,21 @@
+replicaCount: 1
+
+image:
+  repository: fastapi-demo
+  tag: "1.0"
+  pullPolicy: IfNotPresent
+
+environment: dev
+
+service:
+  type: ClusterIP
+  port: 8000
+  targetPort: 8000
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 128Mi
+  limits:
+    cpu: 25m
+    memory: 256Mi

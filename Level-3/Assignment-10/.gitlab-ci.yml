@@ -1,0 +1,82 @@
+
+stages:
+  - build
+  - test
+  - push
+  - deploy
+
+variables:
+  IMAGE_TAG: "$CI_COMMIT_SHORT_SHA"
+  DOCKER_TLS_CERTDIR: ""
+
+default:
+  tags:
+    - minikube
+
+# Stage 1: Build Docker image
+build:
+  stage: build
+  script:
+    - docker build -t "$CI_REGISTRY_IMAGE:$IMAGE_TAG" .
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "deployment"'
+
+# Stage 2: Test application
+test:
+  stage: test
+  script:
+    - python3 -m venv .ci-venv
+    - .ci-venv/bin/pip install -r requirements.txt
+    - .ci-venv/bin/python -m pytest -v
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "deployment"'
+
+# Stage 3: Push image to GitLab Registry
+push:
+  stage: push
+  script:
+    - docker build -t "$CI_REGISTRY_IMAGE:$IMAGE_TAG" .
+    - echo "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" -u "$CI_REGISTRY_USER" --password-stdin
+    - docker push "$CI_REGISTRY_IMAGE:$IMAGE_TAG"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "deployment"'
+
+# Stage 4: Deploy to Kubernetes
+deploy:
+  stage: deploy
+  script:
+    - kubectl config current-context
+    - kubectl get nodes
+    - kubectl create namespace fastapi-dev --dry-run=client -o yaml | kubectl apply -f -
+    - |
+      kubectl create secret docker-registry gitlab-registry \
+        --namespace fastapi-dev \
+        --docker-server="$CI_REGISTRY" \
+        --docker-username="$CI_REGISTRY_USER" \
+        --docker-password="$CI_REGISTRY_PASSWORD" \
+        --dry-run=client -o yaml | kubectl apply -f -
+    - |
+      helm upgrade --install fastapi ./helm/fastapi \
+        --namespace fastapi-dev \
+        -f ./helm/fastapi/values-dev.yaml \
+        --set image.repository="$CI_REGISTRY_IMAGE" \
+        --set image.tag="$IMAGE_TAG" \
+        --set image.pullPolicy=Always \
+        --atomic \
+        --wait \
+        --timeout 3m
+  environment:
+    name: development
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "deployment"'
+
+# Manual rollback
+rollback:
+  stage: deploy
+  script:
+    - helm history fastapi --namespace fastapi-dev
+    - helm rollback fastapi 0 --namespace fastapi-dev --wait --timeout 3m
+  when: manual
+  allow_failure: false
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "deployment"'

@@ -304,15 +304,127 @@ kubectl run security-client --image=curlimages/curl --restart=Never  -n security
 kubectl exec -n security-lab security-client --  curl -m 5 http://apache-service.app-two.svc.cluster.local
 kubectl get networkpolicy -A
 
+-------------------------------------------------------------------------------------------------------------
+Level 3: Advanced Kubernetes and DevOps
+---------------------------------------------------------------------------------------------------------------
+| Assignment 8 – Helm Chart Development
+----------------------------------------------------------------------------------------------------------------
+
+minikube status
+kubectl get nodes
+helm version
+docker version
+kubectl cluster-info
+
+docker rm -f fastapi-app
+docker rmi -f fastapi-app:1.0
+docker build    -t fastapi-app:1.0 .
+docker run -d  --name fastapi-app -p 3000:80   fastapi-app:1.0
+docker logs fastapi-app
+docker tag fastapi-app:1.0 mallahari321/fastapi-app:1.0
+docker push mallahari321/fastapi-app:1.0
+
+minikube image load fastapi-app:1.0
+
+helm install fastapi-release ./fastapi  -n dev-environment --create-namespace
+
+helm template fastapi-dev ./fastapi -f ./fastapi/values-dev.yaml
+helm template fastapi-dev ./fastapi -f ./fastapi/values-dev.yaml  --show-only templates/deployment.yaml
+
+kubectl create namespace dev
+kubectl create namespace staging
+kubectl create namespace prod
+
+helm upgrade --install fastapi ./fastapi  --namespace dev -f ./fastapi/values-dev.yaml --wait
+helm upgrade --install fastapi ./fastapi --namespace staging  -f ./fastapi/values-staging.yaml --wait
+helm upgrade --install fastapi ./fastapi --namespace prod  -f ./fastapi/values-prod.yaml  --wait
+
+---------------------------------------------------------------------------------------------------------------
+| Assignment 9
+----------------------------------------------------------------------------------------------------------------
+kubectl get events --sort-by=.metadata.creationTimestamp
+kubectl set image pod/imagepull-pod   app=nginx:1.27
+----------------------------------------------------------------------------------------------------------------
+Failure	          |  Common root cause	                             |  Typical solution
+----------------------------------------------------------------------------------------------------------------
+CrashLoopBackOff	  Application exits repeatedly	                    Fix startup command or configuration
+
+ImagePullBackOff  	Invalid image or missing credentials	            Fix image/tag or imagePullSecrets
+
+Pending	            Insufficient resources or scheduling constraints	Adjust requests, PVC or scheduling rules
+
+OOMKilled	          Memory exceeds container limit	                  Optimize application or increase memory limit
+
+FailedMount	        Missing PVC or volume configuration	              Fix PVC/PV/StorageClass
+
+Service unavailable	Incorrect selector or targetPort	                Correct Service configuration
+
+DNS failure       	Incorrect Service DNS or CoreDNS issue          	Correct DNS name or repair CoreDNS
+
+Node NotReady     	Kubelet, networking or node resource issue      	Diagnose node conditions and restore node health
 
 
 
+---------------------------------------------------------------------------------------------------------------
+| Assignment 10
+----------------------------------------------------------------------------------------------------------------
+
+sudo apt update
+sudo apt install -y python3-full python3-venv
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+python -m pytest -v
+
+docker build -t fastapi-a10-app:1.0 .
+docker run -d  --name fastapi-a10-test    -p 8000:8000    fastapi-a10-app:1.0
+curl http://localhost:8000/health
+
+helm create helm/fastapi
+rm -rf helm/fastapi/templates/*
+helm lint ./helm/fastapi
+helm template fastapi ./helm/fastapi  -f ./helm/fastapi/values-dev.yaml
+
+
+docker build -t fastapi-a10-app:1.0 .
+minikube image load fastapi-a10-app:1.0
+kubectl create namespace fastapi-dev
+helm  install fastapi ./helm/fastapi  --namespace fastapi-dev  -f ./helm/fastapi/values-dev.yaml  --set image.tag=1.0    --wait
+helm upgrade --install fastapi ./helm/fastapi  --namespace fastapi-dev  -f ./helm/fastapi/values-dev.yaml  --set image.tag=2.0    --wait
+helm upgrade fastapi ./fastapi  --namespace fastapi-dev   -f ./fastapi/values-dev.yaml
 
 
 
+---------------------------------------------------------------------------------------------------------------
+| Assignment 11 – Monitoring and Logging with Prometheus, Grafana and Loki
+----------------------------------------------------------------------------------------------------------------
+
+kubectl create namespace monitoring
+helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+
+helm repo update
+
+helm install prometheus prometheus-community/prometheus \
+  --namespace monitoring \
+  --set alertmanager.enabled=false \
+  --set pushgateway.enabled=false \
+  --set server.persistentVolume.enabled=false \
+  --set server.resources.requests.cpu=100m \
+  --set server.resources.requests.memory=512Mi \
+  --set server.resources.limits.memory=1Gi
 
 
+helm list -n monitoring
 
+kubectl get pods -n monitoring
+
+kubectl get svc -n monitoring
+
+kubectl port-forward -n monitoring  svc/prometheus-server 9090:80
+
+minikube addons enable metrics-server
+kubectl get pods -n kube-system | grep metrics-server
 
 
 
